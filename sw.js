@@ -1,5 +1,5 @@
 /* Finger Eater — cache versionado; suba a versao a cada publicacao */
-var CACHE = 'finger-eater-v15';
+var CACHE = 'finger-eater-v16';
 var PRECACHE = [
   "./",
   "./index.html",
@@ -9,7 +9,8 @@ var PRECACHE = [
   "./assets/icon-preto-167.png",
   "./assets/icon-preto-152.png",
   "./assets/icon-preto-120.png",
-  "./assets/by-hudson-chime.mp3",
+  "./assets/by-hudson-original-1.mp3",
+  "./assets/by-hudson-original-3.mp3",
   "./assets/hudson-logo.svg",
   "./assets/mouth-frames.webp",
   "./assets/rugido-monstro-dente-v4.mp3",

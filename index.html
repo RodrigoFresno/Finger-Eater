@@ -17,7 +17,6 @@
     <link rel="apple-touch-icon" sizes="167x167" href="assets/icon-preto-167.png" />
     <link rel="apple-touch-icon" sizes="152x152" href="assets/icon-preto-152.png" />
     <link rel="apple-touch-icon" sizes="120x120" href="assets/icon-preto-120.png" />
-    <link rel="manifest" href="manifest.webmanifest" />
     <title>Finger Eater</title>
     <style>
       /* nada de bolinha do iOS ao segurar o dedo: sem callout, sem
@@ -93,8 +92,10 @@
       #file { display: none; }
       /* ---------- tela de abertura Hudson ----------
          Carbono preto igual ao banner oficial do Touch Trix, título real
-         recortado dele (letras neon + dentinhos), abelhinha da Hudson
-         grande na plaquinha branca do logo original. */
+         recortado dele (letras neon + dentinhos) e a abelhinha da Hudson
+         grande com fundo transparente, direto sobre o preto — sem
+         quadrado branco. O azul do HUDSON foi clareado no SVG pra não
+         sumir no fundo escuro. */
       #splash {
         position: absolute; inset: 0; z-index: 20;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -116,13 +117,14 @@
       }
       #hudson-plaque {
         position: relative;
-        width: 94%; max-width: calc(var(--w) * 0.94);
-        background: #fff; border-radius: calc(var(--w) * 0.045);
-        padding: calc(var(--w) * 0.045) calc(var(--w) * 0.05);
-        box-shadow: 0 calc(var(--w) * 0.02) calc(var(--w) * 0.09) rgba(0,0,0,.75),
-                    0 0 calc(var(--w) * 0.06) rgba(0,110,200,.35);
+        width: 92%; max-width: calc(var(--w) * 0.92);
+        background: transparent;
       }
-      #hudson-plaque img { width: 100%; height: auto; display: block; }
+      #hudson-plaque img {
+        width: 100%; height: auto; display: block;
+        filter: drop-shadow(0 0 calc(var(--w) * 0.028) rgba(30,155,224,.55))
+                drop-shadow(0 calc(var(--w) * 0.012) calc(var(--w) * 0.03) rgba(0,0,0,.8));
+      }
       #splash.playing #hudson-plaque { animation: hudson-pop 1.5s ease both; }
       @keyframes hudson-pop {
         0% { transform: scale(1); }
@@ -178,7 +180,7 @@
         <label id="pick" for="file">Escolher captura das Fotos</label>
         <input id="file" type="file" accept="image/*" />
         <button id="back" type="button">Voltar ao truque</button>
-        <p class="hint">A captura fica guardada neste aparelho.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0). Abertura “By Hudson!” recriada: chime + voz do aparelho.</p>
+        <p class="hint">A captura fica guardada neste aparelho.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
       </div>
 
       <div id="splash" role="button" aria-label="Finger Eater, by Hudson. Toque para entrar">
@@ -375,7 +377,17 @@
            rosnado cresce com a invasão e a mandíbula (monster_bite, o
            dente aprovado) bate no frame da mordida. Efeitos da
            biblioteca vinish.dev, CC BY 4.0. */
-        var audioCtx = null, biteBuffer = null, chimeBuffer = null;
+        var audioCtx = null, biteBuffer = null, hudsonBuffer = null;
+        /* "By Hudson!" original alternando a cada entrada: uma vez o 1,
+           na próxima o 3, e assim por diante. A vez fica guardada no
+           aparelho; a escolha é feita ao abrir e já vira pra próxima
+           entrada, toque ou não toque. Primeira vez: o 1. */
+        var hudsonFile = 'assets/by-hudson-original-1.mp3';
+        try {
+          var vez = localStorage.getItem('finger-eater-hudson-vez');
+          if (vez === '3') hudsonFile = 'assets/by-hudson-original-3.mp3';
+          localStorage.setItem('finger-eater-hudson-vez', vez === '3' ? '1' : '3');
+        } catch (e) { /* sem localStorage: fica no 1 */ }
         function loadBuffer(url, done) {
           fetch(url).then(function (r) { return r.arrayBuffer(); })
             .then(function (buf) { return audioCtx.decodeAudioData(buf); })
@@ -388,7 +400,7 @@
             if (!AC) return;
             audioCtx = new AC();
             loadBuffer('assets/rugido-monstro-dente-v4.mp3', function (d) { biteBuffer = d; });
-            loadBuffer('assets/by-hudson-chime.mp3', function (d) { chimeBuffer = d; });
+            loadBuffer(hudsonFile, function (d) { hudsonBuffer = d; });
           } catch (e) { /* idem */ }
         }
         function unlockAudio() {
@@ -397,35 +409,29 @@
         prepareAudio();
 
         /* ================= abertura "By Hudson!" =================
-           Não achamos arquivo real da marca audiovisual da Hudson, então
-           ela é recriada: chime de sparkles (MP3 real em assets) + voz
-           do aparelho falando "By Hudson!". Fluxo: abre na abertura,
-           toca, toca o som, e entra — quem já tem print salvo vai direto
-           pro truque; quem não tem (ou tocou em colocar/trocar a foto)
-           cai na tela de escolher a captura. */
+           Áudio original da marca audiovisual da Hudson, extraído do
+           vídeo que o Rodrigo mandou, alternando entre o 1 e o 3 a cada
+           entrada (ver hudsonFile acima). O iOS não deixa tocar áudio
+           sozinho ao abrir, então um toque em qualquer lugar da abertura
+           toca o "By Hudson!" da vez e entra — quem já tem print salvo
+           vai direto pro truque; quem não tem (ou tocou em colocar/trocar
+           a foto) cai na tela de escolher a captura. */
         function playByHudson() {
           unlockAudio();
-          if (audioCtx && chimeBuffer) {
+          if (audioCtx && hudsonBuffer) {
             var src = audioCtx.createBufferSource();
-            src.buffer = chimeBuffer;
+            src.buffer = hudsonBuffer;
             src.connect(audioCtx.destination);
             src.start();
-          } else {
-            try { new Audio('assets/by-hudson-chime.mp3').play(); } catch (e) {}
+            return hudsonBuffer.duration;
           }
-          try {
-            if (window.speechSynthesis) {
-              window.speechSynthesis.cancel();
-              var voz = new SpeechSynthesisUtterance('By Hudson!');
-              voz.lang = 'en-US'; voz.rate = 0.95; voz.pitch = 1.15;
-              setTimeout(function () { window.speechSynthesis.speak(voz); }, 220);
-            }
-          } catch (e) {}
+          try { new Audio(hudsonFile).play(); } catch (e) {}
+          return hudsonFile.indexOf('-3.') >= 0 ? 1.85 : 1.35;
         }
         function leaveSplash(wantPhoto) {
           if (!splashOpen || splashLeaving) return;
           splashLeaving = true;
-          playByHudson();
+          var hudsonDur = playByHudson();
           splash.classList.add('playing');
           setTimeout(function () {
             function decide(tries) {
@@ -440,7 +446,7 @@
               setTimeout(function () { splash.style.display = 'none'; }, 500);
             }
             decide(0);
-          }, 1650);
+          }, Math.round(hudsonDur * 1000) + 250);
         }
         splash.addEventListener('pointerdown', function (e) {
           e.stopPropagation();
@@ -1014,13 +1020,6 @@
         resizeCanvas();
         loadSavedPrint();
       })();
-    </script>
-      <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js').catch(function () {});
-        });
-      }
     </script>
   </body>
 </html>
