@@ -1106,10 +1106,24 @@
         }
         var cfgOpenBtn = document.getElementById('cfg-open');
         /* tocar na engrenagem abre o menu — NÃO entra no jogo nem toca
-           o By Hudson (a vez da alternância fica intacta) */
-        cfgOpenBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+           o By Hudson (a vez da alternância fica intacta).
+           Abre no pointerdown, NÃO no click: o touchstart global lá
+           embaixo chama preventDefault() fora das configurações (pra
+           não aparecer bolinha/seleção do iOS), e no iPhone isso mata
+           o click sintetizado do toque — a engrenagem era clicada e
+           não acontecia nada. A abertura já entra no pointerdown pelo
+           mesmo motivo. O click fica só pro teclado (Enter/Espaço com
+           a engrenagem focada) e não reabre se o toque já abriu. */
+        cfgOpenBtn.addEventListener('pointerdown', function (e) {
+          e.stopPropagation();
+          e.preventDefault();
+          unlockAudio();
+          ensureBite();
+          openSettings();
+        });
         cfgOpenBtn.addEventListener('click', function (e) {
           e.stopPropagation();
+          if (settingsOpen) return;
           unlockAudio();
           ensureBite();
           openSettings();
