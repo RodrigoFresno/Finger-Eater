@@ -5,11 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />
-    <!-- tela cheia de verdade no iPhone (16e e posteriores): standalone,
-         sem faixa, status bar preta -->
+    <!-- tela cheia de verdade no iPhone (16e e posteriores): standalone
+         com a barra de status TRANSLÚCIDA. A barra sólida ("black")
+         reserva a faixa do relógio: era a famosa faixa preta em cima,
+         e a altura menor ainda encolhia o palco dos lados. Translucente
+         a página roda por baixo do relógio, de borda a borda, e o print
+         da tela inicial encaixa no vidro inteiro. (O iOS lê isto ao
+         adicionar à tela inicial: atalho antigo mantém a faixa até ser
+         apagado e readicionado.) -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Finger Eater" />
     <!-- ícone aprovado: dentes fiéis em HD, fundo todo preto -->
     <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-preto-512.png" />
@@ -41,13 +47,38 @@
         display: flex; align-items: stretch; justify-content: center;
       }
       #stage {
+        /* a largura usa lvh (altura inteira do vidro), não dvh: com a
+           barra do Safari ou a faixa da status bar comendo altura, o
+           dvh encolhia e o teto de 46,2% deixava faixa preta nas
+           laterais do celular. Com lvh o palco encosta dos dois lados
+           em qualquer iPhone em pé; no desktop continua a coluna de
+           celular no meio. */
         --w: min(100vw, 46.2dvh);
+        --w: min(100vw, 46.2lvh);
         position: relative;
+        flex: none;
         width: var(--w);
         height: 100dvh;
         overflow: hidden;
         background: #000;
         color: #fff;
+      }
+      /* vidro inteiro (atalho na tela inicial): o JS mede a tela física
+         e marca html.full-glass — o iOS relata a altura uma barra de
+         status menor do que o vidro que entrega, e dimensionar pelo
+         relato deixava a faixa preta embaixo. Aqui o palco é exatamente
+         o vidro: encosta em cima, dos lados e embaixo. */
+      html.full-glass #stage {
+        --w: var(--app-w, 100vw);
+        width: var(--app-w, 100vw);
+        height: max(var(--app-h, 100dvh), 100dvh);
+        min-height: 100dvh;
+      }
+      /* celular em pé, em qualquer contexto (aba do Safari inclusive):
+         o palco encosta nas duas laterais, sem faixa — o teto de
+         proporção só vale pra tela larga/desktop */
+      @media (max-width: 520px) and (orientation: portrait) {
+        #stage { --w: 100vw; }
       }
       /* ---------- palco do truque: um canvas só ----------
          A boca entra no celular forçando o print como papel amassado:
@@ -110,8 +141,20 @@
         transition: opacity .45s ease;
       }
       #splash.gone { opacity: 0; pointer-events: none; }
+      /* título recortado justo pelas extremidades do nome: no banner
+         original (1038x213) o "Finger [dentes] Eater" ocupa x 136–801
+         (centro 468,5) e o risco azul sobra dos dois lados dele. O
+         recorte mostra só x 117,5–819,5 (702px, margens iguais de
+         ~18px junto ao F e ao fim do Eater, sem o risco sobrando),
+         via object-fit/object-position (117,5 de 336px de excesso =
+         35%). A largura da caixa (67,7% = 90,3% x 702/937) mantém o
+         nome exatamente no tamanho de antes, bem no centro horizontal,
+         com a sombra/brilho azul em volta. */
       #splash .titulo {
-        width: 100%; max-width: calc(var(--w) * 0.94); height: auto; display: block;
+        width: 67.7%; max-width: calc(var(--w) * 0.636); height: auto; display: block;
+        align-self: center; margin-inline: auto;
+        aspect-ratio: 702 / 213;
+        object-fit: cover; object-position: 35% center;
         border-radius: calc(var(--w) * 0.02);
         filter: drop-shadow(0 0 calc(var(--w) * 0.035) rgba(64,200,255,.45));
       }
@@ -125,7 +168,9 @@
         filter: drop-shadow(0 0 calc(var(--w) * 0.028) rgba(30,155,224,.55))
                 drop-shadow(0 calc(var(--w) * 0.012) calc(var(--w) * 0.03) rgba(0,0,0,.8));
       }
-      #splash.playing #hudson-plaque { animation: hudson-pop 1.5s ease both; }
+      /* a animação dura exatamente o áudio da vez (--hudson-dur, posto
+         pelo JS ao começar o som): animação e voz juntas, sem delay */
+      #splash.playing #hudson-plaque { animation: hudson-pop var(--hudson-dur, 1.5s) ease both; }
       @keyframes hudson-pop {
         0% { transform: scale(1); }
         18% { transform: scale(1.045); }
@@ -144,20 +189,13 @@
         25% { opacity: 1; }
         100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); }
       }
-      #by-hudson {
-        font-size: calc(var(--w) * 0.058); font-weight: 700; letter-spacing: .02em;
-        color: #7fdcff; text-shadow: 0 0 calc(var(--w) * 0.04) rgba(64,200,255,.8);
-        opacity: 0; transform: translateY(calc(var(--w) * 0.02));
-        transition: opacity .3s ease .25s, transform .3s ease .25s;
-        min-height: 1.2em;
-      }
-      #splash.playing #by-hudson { opacity: 1; transform: none; }
       #tap-hint {
         font-size: calc(var(--w) * 0.042); font-weight: 500; color: rgba(235,245,255,.85);
         animation: tap-pulse 1.6s ease-in-out infinite;
       }
       @keyframes tap-pulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
-      #splash.playing #tap-hint { animation: none; opacity: 0; }
+      #splash.playing #tap-hint, #splash.leaving #tap-hint { animation: none; opacity: 0; }
+      #splash.leaving #splash-photo { opacity: 0; pointer-events: none; }
       #splash-photo {
         background: none; border: 1px solid rgba(127,220,255,.45); color: #7fdcff;
         font: inherit; font-size: calc(var(--w) * 0.04); font-weight: 600;
@@ -183,7 +221,7 @@
         <p class="hint">A captura fica guardada neste aparelho.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
       </div>
 
-      <div id="splash" role="button" aria-label="Finger Eater, by Hudson. Toque para entrar">
+      <div id="splash" role="button" aria-label="Finger Eater. Toque para entrar">
         <img class="titulo" src="assets/titulo-finger-eater.webp" alt="Finger Eater" />
         <div id="hudson-plaque">
           <img src="assets/hudson-logo.svg" alt="Hudson" />
@@ -194,7 +232,6 @@
           <span class="sparkle" style="left:90%;top:34%;--dx:46px;--dy:-26px;animation-delay:.42s"></span>
           <span class="sparkle" style="left:6%;top:52%;--dx:-46px;--dy:-18px;animation-delay:.5s"></span>
         </div>
-        <div id="by-hudson">By Hudson!</div>
         <div id="tap-hint">Toque para entrar</div>
         <button id="splash-photo" type="button">Colocar / trocar a foto</button>
       </div>
@@ -219,10 +256,69 @@
         var pctx = printCanvas.getContext('2d');
 
         var W = 0, H = 0, DPR = 1;
+
+        /* ============ tamanho do vidro inteiro ============
+           No atalho da tela inicial, com viewport-fit=cover e a barra
+           translúcida, a página ocupa o vidro todo, por baixo do
+           relógio — mas o iOS relata innerHeight/visualViewport uma
+           barra de status (~47pt no 16e) MENOR que o vidro. Dimensionar
+           pelo relato deixava faixa preta embaixo (e o teto de largura
+           em dvh deixava nas laterais). Então, quando a página está no
+           topo, já tão larga quanto o vidro e faltando no máximo uma
+           barra de status de altura, o tamanho é o da tela física.
+           Janela de verdade menor (Safari com barras, preview embutido,
+           desktop) nunca é esticada. */
+        var EMBEDDED = false;
+        try { EMBEDDED = window.self !== window.top; } catch (e) { EMBEDDED = true; }
+        var STANDALONE = navigator.standalone === true ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        function viewSize() {
+          var de = document.documentElement;
+          var vv = window.visualViewport;
+          /* o maior relato honesto, nunca o menor: durante a abertura os
+             relatos discordam entre si */
+          var vw = Math.max(window.innerWidth || 0, (de && de.clientWidth) || 0,
+                            (vv && vv.width) || 0);
+          var vh = Math.max(window.innerHeight || 0, (de && de.clientHeight) || 0,
+                            (vv && vv.height) || 0);
+          var physicalW = 0, physicalH = 0;
+          try {
+            physicalW = window.screen.width || 0;
+            physicalH = window.screen.height || 0;
+          } catch (e) {}
+          var full = false;
+          if (!EMBEDDED && physicalW > 0 && physicalH > 0 && vw > 0 && vh > 0) {
+            var ow = physicalW, oh = physicalH;
+            if ((vw >= vh) !== (physicalW >= physicalH)) { ow = physicalH; oh = physicalW; }
+            /* só vidro de celular em pé: desktop largo nunca vira "tela
+               do celular" */
+            if (ow < oh && ow <= 520 && Math.abs(vw - ow) <= 2 &&
+                vh <= oh && oh - vh <= 140) {
+              vw = ow; vh = oh; full = true;
+            }
+          }
+          if (STANDALONE && !EMBEDDED && vw <= 520 && vh >= vw) full = true;
+          return { w: Math.round(vw), h: Math.round(vh), full: full };
+        }
+        function sizeStage() {
+          var vs = viewSize();
+          document.documentElement.classList.toggle('full-glass', !!vs.full);
+          if (vs.full) {
+            document.documentElement.style.setProperty('--app-w', vs.w + 'px');
+            document.documentElement.style.setProperty('--app-h', vs.h + 'px');
+          }
+        }
+
         function resizeCanvas() {
+          sizeStage();
           var rect = stage.getBoundingClientRect();
+          var nextDPR = Math.min(3, window.devicePixelRatio || 1);
+          if (rect.width === W && rect.height === H && nextDPR === DPR &&
+              canvas.width === Math.round(W * DPR)) return;
           W = rect.width; H = rect.height;
-          DPR = Math.min(2, window.devicePixelRatio || 1);
+          /* DPR real do aparelho (3 no 16e): o print é a própria tela,
+             tem que sair 1:1 com o vidro, sem upscale borrando */
+          DPR = nextDPR;
           canvas.width = Math.round(W * DPR);
           canvas.height = Math.round(H * DPR);
           printCanvas.width = canvas.width;
@@ -383,28 +479,60 @@
            aparelho; a escolha é feita ao abrir e já vira pra próxima
            entrada, toque ou não toque. Primeira vez: o 1. */
         var hudsonFile = 'assets/by-hudson-original-1.mp3';
+        /* silêncio medido no começo de cada clipe (0,17s no 1, 0,48s no
+           3): a reprodução pula ele, senão o toque parece atrasado */
+        var hudsonTrim = 0.14;
         try {
           var vez = localStorage.getItem('finger-eater-hudson-vez');
-          if (vez === '3') hudsonFile = 'assets/by-hudson-original-3.mp3';
+          if (vez === '3') { hudsonFile = 'assets/by-hudson-original-3.mp3'; hudsonTrim = 0.44; }
           localStorage.setItem('finger-eater-hudson-vez', vez === '3' ? '1' : '3');
         } catch (e) { /* sem localStorage: fica no 1 */ }
-        function loadBuffer(url, done) {
-          fetch(url).then(function (r) { return r.arrayBuffer(); })
-            .then(function (buf) { return audioCtx.decodeAudioData(buf); })
-            .then(done)
-            .catch(function () { /* sem som se falhar; a animação continua */ });
+        /* os bytes são baixados já na abertura e guardados: se a
+           decodificação antes do toque falhar ou travar (iOS), ela é
+           refeita dos bytes no toque, sem baixar de novo — era esse
+           download/decodificação tardio que fazia a voz sair só na tela
+           da boca, depois da animação */
+        function fetchBytes(url) {
+          return fetch(url).then(function (r) { return r.arrayBuffer(); })
+            .catch(function () { return null; });
         }
+        function decodeBytes(bytesPromise) {
+          return bytesPromise.then(function (bytes) {
+            if (!bytes || !audioCtx) return null;
+            return audioCtx.decodeAudioData(bytes.slice(0));
+          }).catch(function () { return null; });
+        }
+        var biteBytes = null, hudsonBytes = null;
         function prepareAudio() {
+          biteBytes = fetchBytes('assets/rugido-monstro-dente-v4.mp3');
+          hudsonBytes = fetchBytes(hudsonFile);
           try {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
             audioCtx = new AC();
-            loadBuffer('assets/rugido-monstro-dente-v4.mp3', function (d) { biteBuffer = d; });
-            loadBuffer(hudsonFile, function (d) { hudsonBuffer = d; });
-          } catch (e) { /* idem */ }
+            decodeBytes(biteBytes).then(function (d) { if (d) biteBuffer = d; });
+            decodeBytes(hudsonBytes).then(function (d) { if (d) hudsonBuffer = d; });
+          } catch (e) { /* sem WebAudio: a abertura usa <audio> */ }
         }
         function unlockAudio() {
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            return audioCtx.resume().catch(function () {});
+          }
+          return Promise.resolve();
+        }
+        /* garante o buffer da Hudson decodificado DEPOIS do destrave */
+        function ensureHudson() {
+          return unlockAudio().then(function () {
+            if (hudsonBuffer) return null;
+            return decodeBytes(hudsonBytes).then(function (d) {
+              if (d) hudsonBuffer = d;
+            });
+          });
+        }
+        function ensureBite() {
+          if (!biteBuffer) {
+            decodeBytes(biteBytes).then(function (d) { if (d) biteBuffer = d; });
+          }
         }
         prepareAudio();
 
@@ -416,24 +544,74 @@
            toca o "By Hudson!" da vez e entra — quem já tem print salvo
            vai direto pro truque; quem não tem (ou tocou em colocar/trocar
            a foto) cai na tela de escolher a captura. */
-        function playByHudson() {
-          unlockAudio();
-          if (audioCtx && hudsonBuffer) {
-            var src = audioCtx.createBufferSource();
-            src.buffer = hudsonBuffer;
-            src.connect(audioCtx.destination);
-            src.start();
-            return hudsonBuffer.duration;
+        /* Animação e voz começam JUNTAS e a troca de tela espera a voz
+           TERMINAR (onended), não um timer chutado: antes, se o áudio
+           demorasse a carregar/destravar, a animação rodava muda, a tela
+           trocava pelo timer e o "By Hudson!" saía atrasado já na tela
+           da boca. Só a logo na abertura — nenhum "by Hudson" escrito. */
+        function playByHudson(done) {
+          var finished = false, stopAudio = null;
+          function finish(stop) {
+            if (finished) return;
+            finished = true;
+            clearTimeout(safety);
+            if (stop && stopAudio) { try { stopAudio(); } catch (e) {} }
+            done();
           }
-          try { new Audio(hudsonFile).play(); } catch (e) {}
-          return hudsonFile.indexOf('-3.') >= 0 ? 1.85 : 1.35;
+          /* trava de segurança: nunca fica preso na abertura — e se ela
+             disparar, corta o áudio pra voz não vazar pra próxima tela */
+          var safety = setTimeout(function () { finish(true); }, 4000);
+          function begin(dur) {
+            splash.style.setProperty('--hudson-dur', dur.toFixed(3) + 's');
+            splash.classList.add('playing');
+          }
+          var ready = ensureHudson();
+          ensureBite();
+          /* espera o buffer ficar pronto, mas no máximo 1,8s */
+          Promise.race([ready, new Promise(function (r) { setTimeout(r, 1800); })])
+            .then(function () {
+              if (finished) return;
+              if (audioCtx && hudsonBuffer) {
+                var offset = Math.min(hudsonTrim, Math.max(0, hudsonBuffer.duration - 0.1));
+                var src = audioCtx.createBufferSource();
+                src.buffer = hudsonBuffer;
+                src.connect(audioCtx.destination);
+                stopAudio = function () { src.stop(); };
+                src.onended = function () { setTimeout(function () { finish(false); }, 180); };
+                begin(hudsonBuffer.duration - offset);
+                src.start(0, offset);
+                return;
+              }
+              /* reserva sem WebAudio: a animação só começa quando o
+                 elemento realmente toca, e a troca espera ele acabar */
+              try {
+                var el = new Audio(hudsonFile);
+                el.preload = 'auto';
+                stopAudio = function () { el.pause(); };
+                el.addEventListener('loadedmetadata', function () {
+                  try { el.currentTime = hudsonTrim; } catch (e) {}
+                });
+                el.addEventListener('playing', function () {
+                  begin(Math.max(0.6, (el.duration || 1.6) - hudsonTrim));
+                });
+                el.addEventListener('ended', function () {
+                  setTimeout(function () { finish(false); }, 180);
+                });
+                var played = el.play();
+                if (played && played.catch) {
+                  played.catch(function () { begin(0.9); setTimeout(function () { finish(false); }, 900); });
+                }
+              } catch (e) {
+                begin(0.9);
+                setTimeout(function () { finish(false); }, 900);
+              }
+            });
         }
         function leaveSplash(wantPhoto) {
           if (!splashOpen || splashLeaving) return;
           splashLeaving = true;
-          var hudsonDur = playByHudson();
-          splash.classList.add('playing');
-          setTimeout(function () {
+          splash.classList.add('leaving');
+          playByHudson(function () {
             function decide(tries) {
               if (!printCheckDone && tries < 20) {
                 setTimeout(function () { decide(tries + 1); }, 100);
@@ -446,7 +624,7 @@
               setTimeout(function () { splash.style.display = 'none'; }, 500);
             }
             decide(0);
-          }, Math.round(hudsonDur * 1000) + 250);
+          });
         }
         splash.addEventListener('pointerdown', function (e) {
           e.stopPropagation();
@@ -1016,10 +1194,43 @@
         document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
         document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
         window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', function () {
+          setTimeout(resizeCanvas, 60); setTimeout(resizeCanvas, 350);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', resizeCanvas);
+        }
+        window.addEventListener('pageshow', resizeCanvas);
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) resizeCanvas();
+        });
 
         resizeCanvas();
+        /* a janela do atalho assenta depois de abrir: reconfere o vidro
+           (resizeCanvas não faz nada se o tamanho não mudou) */
+        setTimeout(resizeCanvas, 120);
+        setTimeout(resizeCanvas, 500);
+        setTimeout(resizeCanvas, 1500);
         loadSavedPrint();
       })();
+    </script>
+    <script>
+      /* só no pacote publicado (GitHub Pages): manifest + service worker
+         versionado (sw.js). Na prévia fica inerte — sem manifest/sw.js
+         servidos aqui, nada é pedido. Sem este registro o bump do SW
+         nunca instalava e o atalho seguia servindo a versão velha
+         (faixa preta, texto "By Hudson!" e voz atrasada). */
+      if (location.hostname.indexOf('github.io') > -1) {
+        var manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'manifest.webmanifest';
+        document.head.appendChild(manifestLink);
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+          });
+        }
+      }
     </script>
   </body>
 </html>
