@@ -228,7 +228,7 @@
         <label id="pick" for="file">Escolher captura das Fotos</label>
         <input id="file" type="file" accept="image/*" />
         <button id="back" type="button">Voltar ao truque</button>
-        <p class="hint">A captura fica guardada neste aparelho.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
+        <p class="hint">A captura fica guardada neste aparelho.<br />Pra ativar, segure o dedo bem no meio da tela, onde a boca aparece.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
       </div>
 
       <div id="splash" role="button" aria-label="Finger Eater. Toque para entrar">
@@ -494,20 +494,35 @@
            rosnado cresce com a invasão e a mandíbula (monster_bite, o
            dente aprovado) bate no frame da mordida. Efeitos da
            biblioteca vinish.dev, CC BY 4.0. */
-        var audioCtx = null, biteBuffer = null, hudsonBuffer = null;
+        var audioCtx = null, biteBuffer = null;
         /* "By Hudson!" original alternando a cada entrada: uma vez o 1,
-           na próxima o 3, e assim por diante. A vez fica guardada no
-           aparelho; a escolha é feita ao abrir e já vira pra próxima
-           entrada, toque ou não toque. Primeira vez: o 1. */
-        var hudsonFile = 'assets/by-hudson-original-1.mp3';
+           na próxima o 3, e assim por diante — os DOIS clipes ficam no
+           aparelho, pré-baixados. A vez só vira quando o som da vez
+           realmente começa a tocar: abrir e fechar sem tocar na abertura
+           não consome a vez nem pula um dos dois. A vez fica guardada no
+           localStorage e também no IndexedDB (o mesmo do print), pra
+           alternância sobreviver se um dos dois for limpo. Primeira
+           vez: o 1. */
         /* silêncio medido no começo de cada clipe (0,17s no 1, 0,48s no
            3): a reprodução pula ele, senão o toque parece atrasado */
-        var hudsonTrim = 0.14;
+        var hudsonClips = {
+          '1': { file: 'assets/by-hudson-original-1.mp3', trim: 0.14 },
+          '3': { file: 'assets/by-hudson-original-3.mp3', trim: 0.44 }
+        };
+        var hudsonTurn = '1', hudsonTurnFromLS = false, hudsonTurnLocked = false;
         try {
           var vez = localStorage.getItem('finger-eater-hudson-vez');
-          if (vez === '3') { hudsonFile = 'assets/by-hudson-original-3.mp3'; hudsonTrim = 0.44; }
-          localStorage.setItem('finger-eater-hudson-vez', vez === '3' ? '1' : '3');
-        } catch (e) { /* sem localStorage: fica no 1 */ }
+          if (vez === '1' || vez === '3') { hudsonTurn = vez; hudsonTurnFromLS = true; }
+        } catch (e) { /* sem localStorage: o IndexedDB abaixo decide */ }
+        var hudsonTurnReady = idbGet('hudson-vez').then(function (saved) {
+          if (!hudsonTurnFromLS && !hudsonTurnLocked &&
+              (saved === '1' || saved === '3')) hudsonTurn = saved;
+        }).catch(function () {});
+        function flipHudsonTurn(played) {
+          hudsonTurn = played === '1' ? '3' : '1';
+          try { localStorage.setItem('finger-eater-hudson-vez', hudsonTurn); } catch (e) {}
+          idbSet('hudson-vez', hudsonTurn).catch(function () {});
+        }
         /* os bytes são baixados já na abertura e guardados: se a
            decodificação antes do toque falhar ou travar (iOS), ela é
            refeita dos bytes no toque, sem baixar de novo — era esse
@@ -523,16 +538,22 @@
             return audioCtx.decodeAudioData(bytes.slice(0));
           }).catch(function () { return null; });
         }
-        var biteBytes = null, hudsonBytes = null;
+        var biteBytes = null;
+        var hudsonBytes = {}, hudsonBuffers = {};
         function prepareAudio() {
           biteBytes = fetchBytes('assets/rugido-monstro-dente-v4.mp3');
-          hudsonBytes = fetchBytes(hudsonFile);
+          hudsonBytes['1'] = fetchBytes(hudsonClips['1'].file);
+          hudsonBytes['3'] = fetchBytes(hudsonClips['3'].file);
           try {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
             audioCtx = new AC();
             decodeBytes(biteBytes).then(function (d) { if (d) biteBuffer = d; });
-            decodeBytes(hudsonBytes).then(function (d) { if (d) hudsonBuffer = d; });
+            ['1', '3'].forEach(function (turn) {
+              decodeBytes(hudsonBytes[turn]).then(function (d) {
+                if (d) hudsonBuffers[turn] = d;
+              });
+            });
           } catch (e) { /* sem WebAudio: a abertura usa <audio> */ }
         }
         function unlockAudio() {
@@ -541,12 +562,13 @@
           }
           return Promise.resolve();
         }
-        /* garante o buffer da Hudson decodificado DEPOIS do destrave */
+        /* garante o buffer do clipe da vez decodificado DEPOIS do
+           destrave (a vez vem do IndexedDB se o localStorage não tinha) */
         function ensureHudson() {
-          return unlockAudio().then(function () {
-            if (hudsonBuffer) return null;
-            return decodeBytes(hudsonBytes).then(function (d) {
-              if (d) hudsonBuffer = d;
+          return hudsonTurnReady.then(unlockAudio).then(function () {
+            if (hudsonBuffers[hudsonTurn]) return null;
+            return decodeBytes(hudsonBytes[hudsonTurn]).then(function (d) {
+              if (d) hudsonBuffers[hudsonTurn] = d;
             });
           });
         }
@@ -560,7 +582,7 @@
         /* ================= abertura "By Hudson!" =================
            Áudio original da marca audiovisual da Hudson, extraído do
            vídeo que o Rodrigo mandou, alternando entre o 1 e o 3 a cada
-           entrada (ver hudsonFile acima). O iOS não deixa tocar áudio
+           entrada (ver hudsonClips acima). O iOS não deixa tocar áudio
            sozinho ao abrir, então um toque em qualquer lugar da abertura
            toca o "By Hudson!" da vez e entra — quem já tem print salvo
            vai direto pro truque; quem não tem (ou tocou em colocar/trocar
@@ -582,7 +604,13 @@
           /* trava de segurança: nunca fica preso na abertura — e se ela
              disparar, corta o áudio pra voz não vazar pra próxima tela */
           var safety = setTimeout(function () { finish(true); }, 4000);
-          function begin(dur) {
+          var turnPlayed = null;
+          function begin(dur, heard) {
+            /* o som da vez começou: só agora a vez vira pra próxima
+               entrada (1 -> 3 -> 1 -> 3...); se nem tocou, não consome */
+            if (heard !== false && !turnPlayed) {
+              turnPlayed = hudsonTurn; flipHudsonTurn(turnPlayed);
+            }
             splash.style.setProperty('--hudson-dur', dur.toFixed(3) + 's');
             splash.classList.add('playing');
           }
@@ -592,38 +620,41 @@
           Promise.race([ready, new Promise(function (r) { setTimeout(r, 1800); })])
             .then(function () {
               if (finished) return;
-              if (audioCtx && hudsonBuffer) {
-                var offset = Math.min(hudsonTrim, Math.max(0, hudsonBuffer.duration - 0.1));
+              hudsonTurnLocked = true;
+              var clip = hudsonClips[hudsonTurn];
+              var buffer = hudsonBuffers[hudsonTurn];
+              if (audioCtx && buffer) {
+                var offset = Math.min(clip.trim, Math.max(0, buffer.duration - 0.1));
                 var src = audioCtx.createBufferSource();
-                src.buffer = hudsonBuffer;
+                src.buffer = buffer;
                 src.connect(audioCtx.destination);
                 stopAudio = function () { src.stop(); };
                 src.onended = function () { setTimeout(function () { finish(false); }, 180); };
-                begin(hudsonBuffer.duration - offset);
+                begin(buffer.duration - offset);
                 src.start(0, offset);
                 return;
               }
               /* reserva sem WebAudio: a animação só começa quando o
                  elemento realmente toca, e a troca espera ele acabar */
               try {
-                var el = new Audio(hudsonFile);
+                var el = new Audio(clip.file);
                 el.preload = 'auto';
                 stopAudio = function () { el.pause(); };
                 el.addEventListener('loadedmetadata', function () {
-                  try { el.currentTime = hudsonTrim; } catch (e) {}
+                  try { el.currentTime = clip.trim; } catch (e) {}
                 });
                 el.addEventListener('playing', function () {
-                  begin(Math.max(0.6, (el.duration || 1.6) - hudsonTrim));
+                  begin(Math.max(0.6, (el.duration || 1.6) - clip.trim));
                 });
                 el.addEventListener('ended', function () {
                   setTimeout(function () { finish(false); }, 180);
                 });
                 var played = el.play();
                 if (played && played.catch) {
-                  played.catch(function () { begin(0.9); setTimeout(function () { finish(false); }, 900); });
+                  played.catch(function () { begin(0.9, false); setTimeout(function () { finish(false); }, 900); });
                 }
               } catch (e) {
-                begin(0.9);
+                begin(0.9, false);
                 setTimeout(function () { finish(false); }, 900);
               }
             });
@@ -1139,62 +1170,82 @@
           timerId = setInterval(function () { frame(performance.now()); }, 16);
         }
 
-        /* ================= um toque só = truque =================
-           Dispara no ENCOSTAR do dedo (pointerdown), não no clique ao
-           soltar: no iPhone o clique pode ser engolido (dedo que mexe
-           um pouquinho, webview que consome o primeiro toque) e aí um
-           toque só não ativava nada. Segurar o canto superior esquerdo
-           continua sendo o gesto escondido pra trocar o print; um
-           toque rápido nesse canto também dispara o truque, ao soltar. */
-        var pressTimer = 0, longPressed = false, cornerPending = false;
-        var downX = 0, downY = 0;
-        function onDown(clientX, clientY) {
-          longPressed = false;
+        /* ================= segurar no meinho = truque =================
+           O truque SÓ ativa segurando o dedo bem no meio, exatamente
+           onde a boca aparece (centro horizontal, 47% da altura — o
+           mesmo centro do frame maior dela), por um pouquinho
+           (450ms). Toque rápido não ativa, tocar fora do meinho não
+           ativa, e deslizar pra fora do meinho antes da hora cancela.
+           Segurar o canto superior esquerdo continua sendo o gesto
+           escondido pra trocar o print. */
+        var HOLD_CENTER_MS = 450;
+        var pressTimer = 0, cornerPending = false, centerPending = false;
+        var downX = 0, downY = 0, activePointer = null;
+        function inMouthCenter(clientX, clientY) {
+          var rect = stage.getBoundingClientRect();
+          var x = clientX - rect.left, y = clientY - rect.top;
+          var dx = (x - rect.width * 0.5) / (rect.width * 0.17);
+          var dy = (y - rect.height * 0.47) / (rect.height * 0.10);
+          return dx * dx + dy * dy <= 1;
+        }
+        function onDown(clientX, clientY, pointerId) {
+          if (activePointer !== null) return;
           cornerPending = false;
+          centerPending = false;
           if (splashOpen || playing || !hasPrint || setup.classList.contains('show')) return;
           var rect = stage.getBoundingClientRect();
           var x = clientX - rect.left, y = clientY - rect.top;
           downX = clientX; downY = clientY;
           if (x < rect.width * 0.34 && y < rect.height * 0.16) {
+            activePointer = pointerId;
             cornerPending = true;
             clearTimeout(pressTimer);
             pressTimer = setTimeout(function () {
-              longPressed = true;
               cornerPending = false;
               showSetup();
             }, 900);
             return;
           }
-          start();
-        }
-        function onUp() {
+          if (!inMouthCenter(clientX, clientY)) return;
+          activePointer = pointerId;
+          centerPending = true;
           clearTimeout(pressTimer);
-          if (cornerPending && !longPressed) {
-            cornerPending = false;
+          pressTimer = setTimeout(function () {
+            centerPending = false;
             start();
-          }
-          longPressed = false;
+          }, HOLD_CENTER_MS);
         }
-        function onCancel() {
+        function onUp(pointerId) {
+          if (activePointer !== null && pointerId !== undefined &&
+              pointerId !== activePointer) return;
           clearTimeout(pressTimer);
           cornerPending = false;
-          longPressed = false;
+          centerPending = false;
+          activePointer = null;
         }
-        document.addEventListener('pointerdown', function (e) { onDown(e.clientX, e.clientY); });
-        document.addEventListener('pointerup', onUp);
-        document.addEventListener('pointercancel', onCancel);
+        function onCancel() { onUp(); }
+        document.addEventListener('pointerdown', function (e) {
+          onDown(e.clientX, e.clientY, e.pointerId);
+        });
+        document.addEventListener('pointerup', function (e) { onUp(e.pointerId); });
+        document.addEventListener('pointercancel', function (e) { onUp(e.pointerId); });
         document.addEventListener('pointermove', function (e) {
-          /* micro-mexida do dedo segurando não cancela o gesto do canto;
-             só cancela se arrastar de verdade pra fora dele */
-          if (!cornerPending) return;
-          if (Math.abs(e.clientX - downX) > 14 || Math.abs(e.clientY - downY) > 14) onCancel();
+          if (activePointer === null || e.pointerId !== activePointer) return;
+          /* segurando no meinho: micro-mexida dentro dele não cancela;
+             deslizar pra fora do meinho cancela antes de ativar */
+          if (centerPending && !inMouthCenter(e.clientX, e.clientY)) { onCancel(); return; }
+          if (cornerPending &&
+              (Math.abs(e.clientX - downX) > 14 || Math.abs(e.clientY - downY) > 14)) onCancel();
         });
         if (!window.PointerEvent) {
           document.addEventListener('touchstart', function (e) {
             var t = e.changedTouches && e.changedTouches[0];
-            if (t) onDown(t.clientX, t.clientY);
+            if (t) onDown(t.clientX, t.clientY, t.identifier);
           }, { passive: true });
-          document.addEventListener('touchend', onUp);
+          document.addEventListener('touchend', function (e) {
+            var t = e.changedTouches && e.changedTouches[0];
+            onUp(t ? t.identifier : undefined);
+          });
           document.addEventListener('touchcancel', onCancel);
         }
         /* segurar o dedo não mostra bolinha nenhuma: fora da tela de
@@ -1205,9 +1256,10 @@
         document.addEventListener('selectstart', function (e) { e.preventDefault(); });
         document.addEventListener('dragstart', function (e) { e.preventDefault(); });
         document.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') {
+          /* teclado só sai da abertura; o truque é só segurando no meinho */
+          if ((e.key === 'Enter' || e.key === ' ') && splashOpen) {
             e.preventDefault();
-            if (splashOpen) leaveSplash(false); else start();
+            leaveSplash(false);
           }
         });
         document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
