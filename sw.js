@@ -1,5 +1,5 @@
 /* Finger Eater — cache versionado; suba a versao a cada publicacao */
-var CACHE = 'finger-eater-v17';
+var CACHE = 'finger-eater-v18';
 var PRECACHE = [
   "./",
   "./index.html",

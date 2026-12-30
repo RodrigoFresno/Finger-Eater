@@ -74,6 +74,16 @@
         height: max(var(--app-h, 100dvh), 100dvh);
         min-height: 100dvh;
       }
+      /* html/body têm que acompanhar o vidro inteiro também: eles
+         ficavam em 100dvh (a altura relatada, uma barra de status a
+         menos) com overflow:hidden, e cortavam o palco esticado —
+         em cima encostava, mas embaixo sobrava a faixa preta e o
+         print afastava do fundo. */
+      html.full-glass, html.full-glass body {
+        height: max(var(--app-h, 100dvh), 100dvh);
+        min-height: max(var(--app-h, 100dvh), 100dvh);
+      }
+      html.full-glass body { bottom: auto; }
       /* celular em pé, em qualquer contexto (aba do Safari inclusive):
          o palco encosta nas duas laterais, sem faixa — o teto de
          proporção só vale pra tela larga/desktop */
@@ -297,16 +307,27 @@
               vw = ow; vh = oh; full = true;
             }
           }
-          if (STANDALONE && !EMBEDDED && vw <= 520 && vh >= vw) full = true;
+          if (STANDALONE && !EMBEDDED && vw <= 520 && vh >= vw) {
+            full = true;
+            /* atalho em pé é o vidro inteiro por definição: se o
+               relato veio menor que a tela física (barra de status
+               descontada), vale a tela física — senão --app-h nascia
+               curto e o palco afastava do fundo mesmo com full-glass */
+            if (physicalW > 0 && physicalH > 0) {
+              var sw = Math.min(physicalW, physicalH);
+              var sh = Math.max(physicalW, physicalH);
+              if (sw <= 520 && sh > sw) { vw = sw; vh = sh; }
+            }
+          }
           return { w: Math.round(vw), h: Math.round(vh), full: full };
         }
         function sizeStage() {
           var vs = viewSize();
-          document.documentElement.classList.toggle('full-glass', !!vs.full);
           if (vs.full) {
             document.documentElement.style.setProperty('--app-w', vs.w + 'px');
             document.documentElement.style.setProperty('--app-h', vs.h + 'px');
           }
+          document.documentElement.classList.toggle('full-glass', !!vs.full);
         }
 
         function resizeCanvas() {
