@@ -213,6 +213,147 @@
         border-radius: 999px; cursor: pointer;
       }
       #splash-photo:active { background: rgba(64,200,255,.18); }
+      /* ---------- botãozinho de configurações (na abertura) ---------- */
+      #cfg-open {
+        position: absolute; z-index: 5;
+        top: calc(env(safe-area-inset-top, 0px) + var(--w) * 0.04);
+        right: calc(var(--w) * 0.05);
+        width: calc(var(--w) * 0.118); height: calc(var(--w) * 0.118);
+        border-radius: 50%;
+        background: rgba(4,18,30,.55);
+        border: 1px solid rgba(127,220,255,.5);
+        box-shadow: 0 0 calc(var(--w) * 0.03) rgba(64,200,255,.35), inset 0 0 calc(var(--w) * 0.02) rgba(64,200,255,.18);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; padding: 0;
+      }
+      #cfg-open:active { background: rgba(64,200,255,.28); }
+      #cfg-open svg { width: 58%; height: 58%; display: block; }
+      /* ---------- menu de configurações ----------
+         Mesmo formato da tela inicial: carbono preto, neon azul,
+         título recortado igual. Controla a velocidade da mordida em
+         três partes: entrada, pausa do meio e mordida/retirada. */
+      #settings {
+        position: absolute; inset: 0; z-index: 30;
+        display: none; flex-direction: column; align-items: center;
+        overflow-y: auto; touch-action: pan-y;
+        padding: calc(env(safe-area-inset-top, 0px) + var(--w) * 0.055) calc(var(--w) * 0.07)
+                 calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + var(--w) * 0.055);
+        text-align: center;
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px),
+          repeating-linear-gradient(-45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px),
+          radial-gradient(120% 70% at 50% 30%, #10161c 0%, #000 62%);
+      }
+      #settings.show { display: flex; }
+      #settings .cfg-inner {
+        margin: auto 0; width: 100%;
+        display: flex; flex-direction: column; align-items: center;
+        gap: calc(var(--w) * 0.042);
+      }
+      #settings .titulo {
+        width: 56%; height: auto; display: block; margin-inline: auto;
+        aspect-ratio: 702 / 213;
+        object-fit: cover; object-position: 35% center;
+        border-radius: calc(var(--w) * 0.02);
+        filter: drop-shadow(0 0 calc(var(--w) * 0.035) rgba(64,200,255,.45));
+      }
+      #settings h1 {
+        font-size: calc(var(--w) * 0.062); font-weight: 700; letter-spacing: .04em;
+        color: #d9f4ff;
+        text-shadow: 0 0 calc(var(--w) * 0.03) rgba(64,200,255,.85), 0 0 calc(var(--w) * 0.07) rgba(10,132,255,.55);
+      }
+      #settings .cfg-sub {
+        font-size: calc(var(--w) * 0.038); color: rgba(191,233,255,.75); font-weight: 500;
+        margin-top: calc(var(--w) * -0.025);
+      }
+      .cfg-presets { display: flex; gap: calc(var(--w) * 0.025); width: 100%; }
+      .cfg-preset {
+        flex: 1; font: inherit; cursor: pointer;
+        font-size: calc(var(--w) * 0.038); font-weight: 600; color: #7fdcff;
+        background: rgba(4,18,30,.55);
+        border: 1px solid rgba(127,220,255,.4);
+        border-radius: 999px;
+        padding: calc(var(--w) * 0.028) 0;
+      }
+      .cfg-preset.active {
+        background: #0a84ff; color: #fff; border-color: #7fdcff;
+        box-shadow: 0 0 calc(var(--w) * 0.035) rgba(64,200,255,.65);
+      }
+      .cfg-card {
+        width: 100%; text-align: left;
+        background: rgba(6,16,26,.62);
+        border: 1px solid rgba(127,220,255,.22);
+        border-radius: calc(var(--w) * 0.045);
+        box-shadow: inset 0 0 calc(var(--w) * 0.03) rgba(64,200,255,.08);
+        padding: calc(var(--w) * 0.04) calc(var(--w) * 0.05) calc(var(--w) * 0.045);
+      }
+      .cfg-row { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--w) * 0.03); }
+      .cfg-name { font-size: calc(var(--w) * 0.044); font-weight: 700; color: #eaf7ff; }
+      .cfg-value {
+        font-size: calc(var(--w) * 0.046); font-weight: 700; color: #7fdcff;
+        text-shadow: 0 0 calc(var(--w) * 0.02) rgba(64,200,255,.7);
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .cfg-desc { font-size: calc(var(--w) * 0.034); color: rgba(191,233,255,.62); margin-top: calc(var(--w) * 0.008); }
+      .cfg-scale {
+        display: flex; justify-content: space-between;
+        font-size: calc(var(--w) * 0.03); color: rgba(191,233,255,.5); font-weight: 500;
+      }
+      #settings input[type="range"] {
+        -webkit-appearance: none; appearance: none;
+        width: 100%; height: calc(var(--w) * 0.09);
+        background: transparent; cursor: pointer; touch-action: none;
+        margin-top: calc(var(--w) * 0.012);
+      }
+      #settings input[type="range"]::-webkit-slider-runnable-track {
+        height: calc(var(--w) * 0.018); border-radius: 999px;
+        background: linear-gradient(90deg, rgba(10,132,255,.35), rgba(64,200,255,.85));
+        box-shadow: 0 0 calc(var(--w) * 0.02) rgba(64,200,255,.45);
+      }
+      #settings input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: calc(var(--w) * 0.078); height: calc(var(--w) * 0.078);
+        margin-top: calc(var(--w) * -0.03);
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #c9f1ff, #0a84ff 68%);
+        border: 2px solid #d9f4ff;
+        box-shadow: 0 0 calc(var(--w) * 0.035) rgba(64,200,255,.8);
+      }
+      #settings input[type="range"]::-moz-range-track {
+        height: calc(var(--w) * 0.018); border-radius: 999px;
+        background: linear-gradient(90deg, rgba(10,132,255,.35), rgba(64,200,255,.85));
+      }
+      #settings input[type="range"]::-moz-range-thumb {
+        width: calc(var(--w) * 0.07); height: calc(var(--w) * 0.07);
+        border-radius: 50%; background: #0a84ff; border: 2px solid #d9f4ff;
+        box-shadow: 0 0 calc(var(--w) * 0.035) rgba(64,200,255,.8);
+      }
+      #cfg-total {
+        font-size: calc(var(--w) * 0.037); font-weight: 600; color: rgba(217,244,255,.9);
+        font-variant-numeric: tabular-nums;
+      }
+      #cfg-test {
+        width: 100%; font: inherit; cursor: pointer; border: none;
+        background: #0a84ff; color: #fff;
+        font-size: calc(var(--w) * 0.047); font-weight: 700;
+        padding: calc(var(--w) * 0.04) 0;
+        border-radius: 999px;
+        box-shadow: 0 0 calc(var(--w) * 0.04) rgba(10,132,255,.55);
+      }
+      #cfg-test:active { background: #0060df; }
+      .cfg-actions { display: flex; align-items: center; gap: calc(var(--w) * 0.06); }
+      #cfg-back {
+        background: none; border: 1px solid rgba(127,220,255,.45); color: #7fdcff;
+        font: inherit; font-size: calc(var(--w) * 0.042); font-weight: 600;
+        padding: calc(var(--w) * 0.03) calc(var(--w) * 0.09);
+        border-radius: 999px; cursor: pointer;
+      }
+      #cfg-back:active { background: rgba(64,200,255,.18); }
+      #cfg-reset {
+        background: none; border: none; color: rgba(191,233,255,.65);
+        font: inherit; font-size: calc(var(--w) * 0.037); font-weight: 500;
+        padding: calc(var(--w) * 0.03) calc(var(--w) * 0.02); cursor: pointer;
+      }
       @media (prefers-reduced-motion: reduce) {
         #tap-hint, #splash.playing #hudson-plaque, #splash.playing .sparkle { animation: none; }
         #splash { transition: none; }
@@ -244,6 +385,67 @@
         </div>
         <div id="tap-hint">Toque para entrar</div>
         <button id="splash-photo" type="button">Colocar / trocar a foto</button>
+        <button id="cfg-open" type="button" aria-label="Configurações da mordida">
+          <svg viewBox="0 0 24 24" fill="rgba(127,220,255,.16)" stroke="#7fdcff" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19.26 9.75L19.50 10.79L22.11 10.68L22.11 13.32L19.50 13.21L19.26 14.25L18.72 15.55L18.16 16.45L20.09 18.22L18.22 20.09L16.45 18.16L15.55 18.72L14.25 19.26L13.21 19.50L13.32 22.11L10.68 22.11L10.79 19.50L9.75 19.26L8.45 18.72L7.55 18.16L5.78 20.09L3.91 18.22L5.84 16.45L5.28 15.55L4.74 14.25L4.50 13.21L1.89 13.32L1.89 10.68L4.50 10.79L4.74 9.75L5.28 8.45L5.84 7.55L3.91 5.78L5.78 3.91L7.55 5.84L8.45 5.28L9.75 4.74L10.79 4.50L10.68 1.89L13.32 1.89L13.21 4.50L14.25 4.74L15.55 5.28L16.45 5.84L18.22 3.91L20.09 5.78L18.16 7.55L18.72 8.45Z"/>
+            <circle cx="12" cy="12" r="3.1" fill="rgba(4,18,30,.9)"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="settings" role="dialog" aria-label="Configurações da mordida">
+        <div class="cfg-inner">
+          <img class="titulo" src="assets/titulo-finger-eater.webp" alt="Finger Eater" />
+          <h1>Configurações</h1>
+          <p class="cfg-sub">Velocidade da mordida, do seu jeito</p>
+
+          <div class="cfg-presets" role="group" aria-label="Presets de velocidade">
+            <button class="cfg-preset" type="button" data-preset="lento">Lento</button>
+            <button class="cfg-preset" type="button" data-preset="normal">Normal</button>
+            <button class="cfg-preset" type="button" data-preset="rapido">Rápido</button>
+            <button class="cfg-preset" type="button" data-preset="susto">Susto</button>
+          </div>
+
+          <div class="cfg-card">
+            <div class="cfg-row">
+              <span class="cfg-name">Parte inicial</span>
+              <span class="cfg-value" id="val-inicial">1,00×</span>
+            </div>
+            <p class="cfg-desc">A boca entrando e abrindo</p>
+            <input id="cfg-inicial" type="range" min="0.4" max="2.2" step="0.05" value="1"
+                   aria-label="Velocidade da parte inicial" />
+            <div class="cfg-scale"><span>mais devagar</span><span>mais rápida</span></div>
+          </div>
+
+          <div class="cfg-card">
+            <div class="cfg-row">
+              <span class="cfg-name">Meio</span>
+              <span class="cfg-value" id="val-meio">0,65 s</span>
+            </div>
+            <p class="cfg-desc">Boca aberta esperando, antes de morder</p>
+            <input id="cfg-meio" type="range" min="0" max="2.5" step="0.05" value="0.65"
+                   aria-label="Duração do meio, boca aberta" />
+            <div class="cfg-scale"><span>quase nada</span><span>demora mais</span></div>
+          </div>
+
+          <div class="cfg-card">
+            <div class="cfg-row">
+              <span class="cfg-name">Parte final</span>
+              <span class="cfg-value" id="val-final">1,00×</span>
+            </div>
+            <p class="cfg-desc">A mordida fechando e a boca recuando</p>
+            <input id="cfg-final" type="range" min="0.4" max="2.2" step="0.05" value="1"
+                   aria-label="Velocidade da parte final" />
+            <div class="cfg-scale"><span>mais devagar</span><span>mais rápida</span></div>
+          </div>
+
+          <p id="cfg-total"></p>
+          <button id="cfg-test" type="button">Testar a mordida</button>
+          <div class="cfg-actions">
+            <button id="cfg-back" type="button">Voltar</button>
+            <button id="cfg-reset" type="button">Restaurar padrão</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -260,6 +462,8 @@
         var splash = document.getElementById('splash');
         var splashPhoto = document.getElementById('splash-photo');
         var splashOpen = true, splashLeaving = false, printCheckDone = false;
+        var settings = document.getElementById('settings');
+        var settingsOpen = false;
 
         /* canvas fora da tela pro recorte de reserva sem WebGL */
         var printCanvas = document.createElement('canvas');
@@ -753,21 +957,73 @@
            dente (pico medido em 2,06s do clipe) cai exatamente no frame
            da mordida, e a cauda do rugido decai enquanto ela recua. */
         var playing = false, startAt = 0, timerId = 0;
-        /* respiro curto depois do toque: o print já começa a estufar
-           na hora, pra um toque só responder na hora — nada de tela
-           morta fazendo parecer que precisa tocar de novo */
-        var SUSPENSE = 0.55;          /* print parado antes de romper */
-        var FRAME_DUR = 0.085;        /* abertura: 23 frames reais, bem mais devagar que o original pra dar pra ver a boca e os dentes */
-        /* do fechamento (logo depois da pausa escancarada) até o recuo,
-           um pouquinho mais acelerado — abertura e pausa da boca aberta
-           ficam exatamente como estavam */
-        var FRAME_DUR_CLOSE = 0.068;
-        var SUSPENSE_FRAMES = SUSPENSE / FRAME_DUR; /* estufamento ocupa o respiro inteiro, desde o toque */
+        /* ============ velocidade da mordida (configurações) ============
+           O Rodrigo controla em tempo real, no menuzinho da abertura:
+           - inicial: velocidade da entrada/abertura da boca (×);
+           - meio: quanto tempo ela fica escancarada esperando (s);
+           - final: velocidade da mordida e da retirada (×).
+           O padrão (1× / 0,65s / 1×) é exatamente o ritmo aprovado.
+           Fica guardado no aparelho (localStorage + IndexedDB, igual à
+           vez do By Hudson) e vale na hora, inclusive no teste. */
+        var CFG_PADRAO = { inicial: 1, meio: 0.65, final: 1 };
+        var CFG_PRESETS = {
+          lento:  { inicial: 0.6,  meio: 1.2,  final: 0.6 },
+          normal: { inicial: 1,    meio: 0.65, final: 1 },
+          rapido: { inicial: 1.6,  meio: 0.3,  final: 1.6 },
+          /* entra devagar, fica escancarada demorando, morde de repente */
+          susto:  { inicial: 0.85, meio: 1.4,  final: 1.8 }
+        };
+        function clampCfg(c) {
+          function num(v, min, max, padrao) {
+            v = parseFloat(v);
+            return isFinite(v) ? Math.min(max, Math.max(min, v)) : padrao;
+          }
+          c = c || {};
+          return {
+            inicial: num(c.inicial, 0.4, 2.2, CFG_PADRAO.inicial),
+            meio: num(c.meio, 0, 2.5, CFG_PADRAO.meio),
+            final: num(c.final, 0.4, 2.2, CFG_PADRAO.final)
+          };
+        }
+        var cfg = clampCfg(CFG_PADRAO), cfgFromLS = false;
+        try {
+          var cfgRaw = localStorage.getItem('finger-eater-mordida-config');
+          if (cfgRaw) { cfg = clampCfg(JSON.parse(cfgRaw)); cfgFromLS = true; }
+        } catch (e) { /* sem localStorage: o IndexedDB abaixo decide */ }
+        var cfgSaveTimer = 0;
+        function saveCfg() {
+          try { localStorage.setItem('finger-eater-mordida-config', JSON.stringify(cfg)); } catch (e) {}
+          clearTimeout(cfgSaveTimer);
+          cfgSaveTimer = setTimeout(function () {
+            idbSet('mordida-config', cfg).catch(function () {});
+          }, 250);
+        }
+        idbGet('mordida-config').then(function (saved) {
+          if (!cfgFromLS && saved) { cfg = clampCfg(saved); applyCfg(); }
+        }).catch(function () {});
+
+        /* tempos derivados do cfg — recalculados a cada ajuste, então a
+           animação E o som da mordida acompanham o slider na hora */
+        var SUSPENSE, FRAME_DUR, FRAME_DUR_CLOSE, SUSPENSE_FRAMES;
         var NFRAMES = 23, BITE_FRAME = 12;
-        /* pausas legíveis: boca escancarada mostrando os dentes antes de
-           morder, e um respiro na mordida fechada antes de recuar — o
-           susto fica no estufamento e no fechamento rápido entre elas */
-        var HOLDS = [[9, 0.65], [12, 0.45]];
+        var HOLDS, BITE, TOTAL;
+        var SOUND_PEAK = 2.063;       /* pico do dente batendo, medido no clipe */
+        var TAIL;                     /* papel fechando depois do último frame */
+        function applyCfg() {
+          /* respiro/estufamento e abertura andam juntos na parte inicial */
+          SUSPENSE = 0.55 / cfg.inicial;
+          FRAME_DUR = 0.085 / cfg.inicial;
+          /* fechamento, respiro da mordida e recuo andam na parte final */
+          FRAME_DUR_CLOSE = 0.068 / cfg.final;
+          TAIL = 0.24 / cfg.final;
+          SUSPENSE_FRAMES = SUSPENSE / FRAME_DUR;
+          HOLDS = [[9, cfg.meio], [12, 0.45 / cfg.final]];
+          BITE = SUSPENSE + HOLDS[0][0] * FRAME_DUR + HOLDS[0][1] +
+                 (BITE_FRAME - HOLDS[0][0]) * FRAME_DUR_CLOSE;
+          TOTAL = SUSPENSE + HOLDS[0][0] * FRAME_DUR + HOLDS[0][1] +
+                  (NFRAMES - HOLDS[0][0]) * FRAME_DUR_CLOSE + HOLDS[1][1] + TAIL;
+          syncSettingsUI();
+        }
         /* tempo -> posição (fracionária) na sequência de frames,
            congelando nas pausas; depois da pausa escancarada o relógio
            anda no ritmo mais rápido do fechamento/recuo */
@@ -785,12 +1041,105 @@
           elapsed -= HOLDS[1][1];
           return HOLDS[1][0] + elapsed / FRAME_DUR_CLOSE;
         }
-        var BITE = SUSPENSE + HOLDS[0][0] * FRAME_DUR + HOLDS[0][1] +
-                   (BITE_FRAME - HOLDS[0][0]) * FRAME_DUR_CLOSE;
-        var SOUND_PEAK = 2.063;       /* pico do dente batendo, medido no clipe */
-        var TAIL = 0.24;              /* papel fechando depois do último frame */
-        var TOTAL = SUSPENSE + HOLDS[0][0] * FRAME_DUR + HOLDS[0][1] +
-                    (NFRAMES - HOLDS[0][0]) * FRAME_DUR_CLOSE + HOLDS[1][1] + TAIL;
+        /* ---------- menuzinho de configurações: fiação ---------- */
+        var cfgSliders = {
+          inicial: document.getElementById('cfg-inicial'),
+          meio: document.getElementById('cfg-meio'),
+          final: document.getElementById('cfg-final')
+        };
+        var cfgValues = {
+          inicial: document.getElementById('val-inicial'),
+          meio: document.getElementById('val-meio'),
+          final: document.getElementById('val-final')
+        };
+        var cfgTotal = document.getElementById('cfg-total');
+        var cfgTestBtn = document.getElementById('cfg-test');
+        function fmtBR(v, casas) { return v.toFixed(casas).replace('.', ','); }
+        function syncSettingsUI() {
+          cfgSliders.inicial.value = cfg.inicial;
+          cfgSliders.meio.value = cfg.meio;
+          cfgSliders.final.value = cfg.final;
+          cfgValues.inicial.textContent = fmtBR(cfg.inicial, 2) + '×';
+          cfgValues.meio.textContent = fmtBR(cfg.meio, 2) + ' s';
+          cfgValues.final.textContent = fmtBR(cfg.final, 2) + '×';
+          cfgTotal.textContent = 'Duração total: ' + fmtBR(TOTAL, 1) +
+            ' s · a mordida bate aos ' + fmtBR(BITE, 1) + ' s';
+          cfgTestBtn.textContent = hasPrint ? 'Testar a mordida' : 'Colocar a foto pra testar';
+          var presets = settings.querySelectorAll('.cfg-preset');
+          for (var i = 0; i < presets.length; i++) {
+            var p = CFG_PRESETS[presets[i].getAttribute('data-preset')];
+            var ativo = p && Math.abs(p.inicial - cfg.inicial) < 0.001 &&
+                        Math.abs(p.meio - cfg.meio) < 0.001 &&
+                        Math.abs(p.final - cfg.final) < 0.001;
+            presets[i].classList.toggle('active', !!ativo);
+          }
+        }
+        function setCfg(next) {
+          cfg = clampCfg(next);
+          applyCfg();
+          saveCfg();
+        }
+        ['inicial', 'meio', 'final'].forEach(function (key) {
+          cfgSliders[key].addEventListener('input', function () {
+            var next = { inicial: cfg.inicial, meio: cfg.meio, final: cfg.final };
+            next[key] = parseFloat(cfgSliders[key].value);
+            setCfg(next);
+          });
+        });
+        settings.querySelectorAll('.cfg-preset').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var p = CFG_PRESETS[btn.getAttribute('data-preset')];
+            if (p) setCfg(p);
+          });
+        });
+        document.getElementById('cfg-reset').addEventListener('click', function () {
+          setCfg(CFG_PADRAO);
+        });
+        function openSettings() {
+          settingsOpen = true;
+          syncSettingsUI();
+          settings.classList.add('show');
+        }
+        function closeSettings() {
+          settingsOpen = false;
+          settings.classList.remove('show');
+        }
+        var cfgOpenBtn = document.getElementById('cfg-open');
+        /* tocar na engrenagem abre o menu — NÃO entra no jogo nem toca
+           o By Hudson (a vez da alternância fica intacta) */
+        cfgOpenBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        cfgOpenBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          unlockAudio();
+          ensureBite();
+          openSettings();
+        });
+        document.getElementById('cfg-back').addEventListener('click', closeSettings);
+        /* testar sem sair do ajuste: roda a mordida com os valores da
+           hora e volta pro menu no fim, pra afinar de novo. Não toca o
+           By Hudson nem consome a vez dele. */
+        var testReturn = false;
+        cfgTestBtn.addEventListener('click', function () {
+          if (!hasPrint) {
+            closeSettings();
+            leaveSplash(true);
+            return;
+          }
+          testReturn = true;
+          closeSettings();
+          splashOpen = false;
+          splash.style.display = 'none';
+          setTimeout(function () {
+            start();
+            if (!playing) { /* não rodou: volta pro menu em vez de travar */
+              testReturn = false;
+              splashOpen = true;
+              splash.style.display = 'flex';
+              openSettings();
+            }
+          }, 300);
+        });
+        applyCfg();
         /* força da distorção por frame, seguindo a abertura real */
         var INTENSITY = [0.30,0.62,0.82,0.92,0.97,0.99,1,1,1,1,0.98,0.90,0.78,
                          0.74,0.70,0.65,0.58,0.50,0.43,0.36,0.29,0.22,0.14];
@@ -1150,20 +1499,32 @@
           playing = false;
           clearInterval(timerId);
           drawIdle();
+          /* teste vindo das configurações: volta pro menu pra afinar */
+          if (testReturn) {
+            testReturn = false;
+            splashOpen = true;
+            splash.style.display = 'flex';
+            openSettings();
+          }
         }
 
         function start() {
-          if (splashOpen || playing || !hasPrint || setup.classList.contains('show')) return;
+          if (splashOpen || settingsOpen || playing || !hasPrint || setup.classList.contains('show')) return;
           playing = true;
           unlockAudio();
-          /* som: destrava no toque e agenda o pico medido no frame da mordida */
+          /* som: destrava no toque e agenda o pico medido no frame da
+             mordida — com a velocidade configurada, a mordida pode cair
+             antes do pico do clipe; aí o clipe já entra adiantado
+             (offset), pro baque do dente bater junto em qualquer ritmo */
           if (audioCtx && biteBuffer) {
             var src = audioCtx.createBufferSource();
             src.buffer = biteBuffer;
             var gain = audioCtx.createGain();
             gain.gain.value = 1;
             src.connect(gain); gain.connect(audioCtx.destination);
-            src.start(audioCtx.currentTime + (BITE - SOUND_PEAK));
+            var delay = BITE - SOUND_PEAK;
+            if (delay >= 0) src.start(audioCtx.currentTime + delay);
+            else src.start(audioCtx.currentTime, Math.min(-delay, Math.max(0, biteBuffer.duration - 0.05)));
           }
           startAt = performance.now();
           frame(startAt);
@@ -1192,7 +1553,7 @@
           if (activePointer !== null) return;
           cornerPending = false;
           centerPending = false;
-          if (splashOpen || playing || !hasPrint || setup.classList.contains('show')) return;
+          if (splashOpen || settingsOpen || playing || !hasPrint || setup.classList.contains('show')) return;
           var rect = stage.getBoundingClientRect();
           var x = clientX - rect.left, y = clientY - rect.top;
           downX = clientX; downY = clientY;
@@ -1251,13 +1612,14 @@
         /* segurar o dedo não mostra bolinha nenhuma: fora da tela de
            preparo, o toque não vira seleção/callout do iOS */
         document.addEventListener('touchstart', function (e) {
-          if (!setup.classList.contains('show')) e.preventDefault();
+          if (!setup.classList.contains('show') && !settingsOpen) e.preventDefault();
         }, { passive: false });
         document.addEventListener('selectstart', function (e) { e.preventDefault(); });
         document.addEventListener('dragstart', function (e) { e.preventDefault(); });
         document.addEventListener('keydown', function (e) {
           /* teclado só sai da abertura; o truque é só segurando no meinho */
-          if ((e.key === 'Enter' || e.key === ' ') && splashOpen) {
+          if (e.key === 'Escape' && settingsOpen) { closeSettings(); return; }
+          if ((e.key === 'Enter' || e.key === ' ') && splashOpen && !settingsOpen) {
             e.preventDefault();
             leaveSplash(false);
           }
@@ -1265,7 +1627,10 @@
         document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         document.addEventListener('dblclick', function (e) { e.preventDefault(); });
         document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-        document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+        /* no menu de configurações o dedo precisa arrastar os sliders */
+        document.addEventListener('touchmove', function (e) {
+          if (!settingsOpen) e.preventDefault();
+        }, { passive: false });
         window.addEventListener('resize', resizeCanvas);
         window.addEventListener('orientationchange', function () {
           setTimeout(resizeCanvas, 60); setTimeout(resizeCanvas, 350);
