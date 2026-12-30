@@ -1,0 +1,43 @@
+{
+  "background_color": "#000000",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-preto-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "assets/icon-preto-180.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "167x167",
+      "src": "assets/icon-preto-167.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "152x152",
+      "src": "assets/icon-preto-152.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "120x120",
+      "src": "assets/icon-preto-120.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Finger Eater",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Finger Eater",
+  "start_url": ".",
+  "theme_color": "#000000"
+}
