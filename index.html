@@ -412,7 +412,7 @@
               <span class="cfg-value" id="val-inicial">1,00×</span>
             </div>
             <p class="cfg-desc">A boca entrando e abrindo</p>
-            <input id="cfg-inicial" type="range" min="0.4" max="2.2" step="0.05" value="1"
+            <input id="cfg-inicial" type="range" min="0.3" max="3" step="0.05" value="1"
                    aria-label="Velocidade da parte inicial" />
             <div class="cfg-scale"><span>mais devagar</span><span>mais rápida</span></div>
           </div>
@@ -422,10 +422,10 @@
               <span class="cfg-name">Meio</span>
               <span class="cfg-value" id="val-meio">0,65 s</span>
             </div>
-            <p class="cfg-desc">Boca aberta esperando, antes de morder</p>
-            <input id="cfg-meio" type="range" min="0" max="2.5" step="0.05" value="0.65"
-                   aria-label="Duração do meio, boca aberta" />
-            <div class="cfg-scale"><span>quase nada</span><span>demora mais</span></div>
+            <p class="cfg-desc">Boca aberta esperando, antes de morder — pra direita, espera menos</p>
+            <input id="cfg-meio" type="range" min="0" max="2.5" step="0.05" value="1.85"
+                   aria-label="Velocidade do meio, boca aberta esperando" />
+            <div class="cfg-scale"><span>demora mais</span><span>mais rápida</span></div>
           </div>
 
           <div class="cfg-card">
@@ -434,7 +434,7 @@
               <span class="cfg-value" id="val-final">1,00×</span>
             </div>
             <p class="cfg-desc">A mordida fechando e a boca recuando</p>
-            <input id="cfg-final" type="range" min="0.4" max="2.2" step="0.05" value="1"
+            <input id="cfg-final" type="range" min="0.3" max="3" step="0.05" value="1"
                    aria-label="Velocidade da parte final" />
             <div class="cfg-scale"><span>mais devagar</span><span>mais rápida</span></div>
           </div>
@@ -966,12 +966,22 @@
            Fica guardado no aparelho (localStorage + IndexedDB, igual à
            vez do By Hudson) e vale na hora, inclusive no teste. */
         var CFG_PADRAO = { inicial: 1, meio: 0.65, final: 1 };
+        /* calibrado depois do teste do Rodrigo ("coloquei tudo no
+           rápido e ficou devagar"): o slider do meio andava ao
+           contrário dos outros — pra direita ele DEMORAVA mais (até
+           2,5s de boca aberta), então tudo no máximo dava ~3,8s,
+           mais devagar que o Normal. Agora os TRÊS sliders andam
+           igual: pra direita = mais rápido (no meio, espera menos),
+           e as faixas/presets foram recalibrados pra diferença ser
+           de verdade: tudo no máximo ≈ 1,0s, preset Rápido ≈ 1,5s,
+           Normal ≈ 3,6s (o ritmo aprovado, intacto), Lento ≈ 6,1s. */
+        var MEIO_MAX = 2.5; /* teto da espera do meio, em segundos */
         var CFG_PRESETS = {
           lento:  { inicial: 0.6,  meio: 1.2,  final: 0.6 },
           normal: { inicial: 1,    meio: 0.65, final: 1 },
-          rapido: { inicial: 1.6,  meio: 0.3,  final: 1.6 },
+          rapido: { inicial: 2.2,  meio: 0.15, final: 2.2 },
           /* entra devagar, fica escancarada demorando, morde de repente */
-          susto:  { inicial: 0.85, meio: 1.4,  final: 1.8 }
+          susto:  { inicial: 0.85, meio: 1.4,  final: 2.4 }
         };
         function clampCfg(c) {
           function num(v, min, max, padrao) {
@@ -980,9 +990,9 @@
           }
           c = c || {};
           return {
-            inicial: num(c.inicial, 0.4, 2.2, CFG_PADRAO.inicial),
-            meio: num(c.meio, 0, 2.5, CFG_PADRAO.meio),
-            final: num(c.final, 0.4, 2.2, CFG_PADRAO.final)
+            inicial: num(c.inicial, 0.3, 3, CFG_PADRAO.inicial),
+            meio: num(c.meio, 0, MEIO_MAX, CFG_PADRAO.meio),
+            final: num(c.final, 0.3, 3, CFG_PADRAO.final)
           };
         }
         var cfg = clampCfg(CFG_PADRAO), cfgFromLS = false;
@@ -1057,7 +1067,10 @@
         function fmtBR(v, casas) { return v.toFixed(casas).replace('.', ','); }
         function syncSettingsUI() {
           cfgSliders.inicial.value = cfg.inicial;
-          cfgSliders.meio.value = cfg.meio;
+          /* meio invertido no slider: posição = MEIO_MAX - espera, pra
+             direita ser "mais rápida" igual aos outros dois (o valor
+             guardado continua sendo a espera em segundos) */
+          cfgSliders.meio.value = MEIO_MAX - cfg.meio;
           cfgSliders.final.value = cfg.final;
           cfgValues.inicial.textContent = fmtBR(cfg.inicial, 2) + '×';
           cfgValues.meio.textContent = fmtBR(cfg.meio, 2) + ' s';
@@ -1082,7 +1095,9 @@
         ['inicial', 'meio', 'final'].forEach(function (key) {
           cfgSliders[key].addEventListener('input', function () {
             var next = { inicial: cfg.inicial, meio: cfg.meio, final: cfg.final };
-            next[key] = parseFloat(cfgSliders[key].value);
+            var v = parseFloat(cfgSliders[key].value);
+            /* meio: arrastar pra direita diminui a espera (mais rápido) */
+            next[key] = key === 'meio' ? MEIO_MAX - v : v;
             setCfg(next);
           });
         });
