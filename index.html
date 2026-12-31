@@ -369,7 +369,7 @@
         <label id="pick" for="file">Escolher captura das Fotos</label>
         <input id="file" type="file" accept="image/*" />
         <button id="back" type="button">Voltar ao truque</button>
-        <p class="hint">A captura fica guardada neste aparelho.<br />Pra ativar, segure o dedo bem no meio da tela, onde a boca aparece.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
+        <p class="hint">A captura fica guardada neste aparelho.<br />Pra ativar, segure o dedo bem no meio da tela, onde a boca aparece.<br />Pra voltar ao menu, deslize o dedo pro lado.<br />Pra trocar depois, segure o dedo no canto superior esquerdo da tela.<br />Som do monstro: vinish.dev (CC BY 4.0).</p>
       </div>
 
       <div id="splash" role="button" aria-label="Finger Eater. Toque para entrar">
@@ -877,7 +877,9 @@
               splash.classList.add('gone');
               if (wantPhoto || !hasPrint) showSetup();
               else setup.classList.remove('show');
-              setTimeout(function () { splash.style.display = 'none'; }, 500);
+              /* se ele deslizar de volta ao menu nesse meio-tempo, o
+                 timer não pode esconder a abertura que já voltou */
+              setTimeout(function () { if (!splashOpen) splash.style.display = 'none'; }, 500);
             }
             decide(0);
           });
@@ -957,6 +959,7 @@
            dente (pico medido em 2,06s do clipe) cai exatamente no frame
            da mordida, e a cauda do rugido decai enquanto ela recua. */
         var playing = false, startAt = 0, timerId = 0;
+        var biteSource = null; /* som da mordida tocando: o deslize de volta corta ele */
         /* ============ velocidade da mordida (configurações) ============
            O Rodrigo controla em tempo real, no menuzinho da abertura:
            - inicial: velocidade da entrada/abertura da boca (×);
@@ -1159,6 +1162,7 @@
           splashOpen = false;
           splash.style.display = 'none';
           setTimeout(function () {
+            if (!testReturn) return; /* deslizou de volta ao menu antes de começar */
             start();
             if (!playing) { /* não rodou: volta pro menu em vez de travar */
               testReturn = false;
@@ -1526,6 +1530,7 @@
 
         function finish() {
           playing = false;
+          biteSource = null;
           clearInterval(timerId);
           drawIdle();
           /* teste vindo das configurações: volta pro menu pra afinar */
@@ -1551,6 +1556,8 @@
             var gain = audioCtx.createGain();
             gain.gain.value = 1;
             src.connect(gain); gain.connect(audioCtx.destination);
+            biteSource = src;
+            src.onended = function () { if (biteSource === src) biteSource = null; };
             var delay = BITE - SOUND_PEAK;
             if (delay >= 0) src.start(audioCtx.currentTime + delay);
             else src.start(audioCtx.currentTime, Math.min(-delay, Math.max(0, biteBuffer.duration - 0.05)));
@@ -1567,10 +1574,83 @@
            (450ms). Toque rápido não ativa, tocar fora do meinho não
            ativa, e deslizar pra fora do meinho antes da hora cancela.
            Segurar o canto superior esquerdo continua sendo o gesto
-           escondido pra trocar o print. */
+           escondido pra trocar o print.
+           Deslizar pro lado na tela do truque volta ao menu/abertura,
+           sem sair do aplicativo: arrasto horizontal claro em qualquer
+           ponto do print, ou deslize a partir da borda (esquerda pra
+           direita, direita pra esquerda) com um caminho menor. Não
+           conflita com os outros gestos: toque rápido não anda o
+           bastante, segurar parado no meinho/canto não anda, e andar
+           na vertical não conta (o arrasto tem que ser bem mais
+           horizontal que vertical). Se deslizar com a boca no meio da
+           animação, ela é cancelada na hora — timer e som cortados,
+           print limpo — e o menu volta. */
         var HOLD_CENTER_MS = 450;
         var pressTimer = 0, cornerPending = false, centerPending = false;
         var downX = 0, downY = 0, activePointer = null;
+        var swipeId = null, swipeX = 0, swipeY = 0, swipeEdge = 0;
+
+        /* volta pra abertura/menu do jeito que ela abre: título, logo,
+           engrenagem e botão da foto, pronta pra tocar e entrar de novo
+           (o By Hudson da vez só toca — e só vira a vez — nesse toque) */
+        function backToMenu() {
+          if (splashOpen || settingsOpen) return;
+          clearTimeout(pressTimer);
+          cornerPending = false;
+          centerPending = false;
+          activePointer = null;
+          if (playing) {
+            playing = false;
+            clearInterval(timerId);
+            if (biteSource) {
+              try { biteSource.stop(); } catch (e) {}
+              biteSource = null;
+            }
+          }
+          testReturn = false;
+          setup.classList.remove('show');
+          drawIdle();
+          splashLeaving = false;
+          splashOpen = true;
+          splash.classList.remove('gone', 'leaving', 'playing');
+          splash.style.display = 'flex';
+          /* entra com o mesmo fade da saída, em vez de pipocar */
+          splash.style.opacity = '0';
+          void splash.offsetWidth;
+          splash.style.opacity = '';
+        }
+        function swipeBegin(clientX, clientY, pointerId) {
+          if (swipeId !== null) return;
+          /* só na tela do truque/print — na abertura, nas configurações
+             e no preparo o deslize não faz nada (lá os sliders e os
+             botões mandam). Com a boca animando também vale: cancela. */
+          if (splashOpen || settingsOpen || !hasPrint ||
+              setup.classList.contains('show')) return;
+          var rect = stage.getBoundingClientRect();
+          var x = clientX - rect.left;
+          swipeId = pointerId;
+          swipeX = clientX; swipeY = clientY;
+          swipeEdge = x <= 28 ? -1 : (x >= rect.width - 28 ? 1 : 0);
+        }
+        function swipeMove(clientX, clientY, pointerId) {
+          if (swipeId === null || pointerId !== swipeId) return;
+          /* o preparo abriu no meio do gesto (segurar o canto): o
+             deslize morre aqui, não volta ao menu por cima dele */
+          if (settingsOpen || setup.classList.contains('show')) { swipeId = null; return; }
+          var dx = clientX - swipeX, dy = clientY - swipeY;
+          var rect = stage.getBoundingClientRect();
+          /* da borda, o caminho pra dentro é menor (gesto de voltar);
+             no meio do print, só um arrasto horizontal claro conta */
+          var dist = swipeEdge !== 0 ? -swipeEdge * dx : Math.abs(dx);
+          var threshold = swipeEdge !== 0 ? 44 : Math.max(64, rect.width * 0.18);
+          if (dist >= threshold && Math.abs(dx) >= Math.abs(dy) * 1.5) {
+            swipeId = null;
+            backToMenu();
+          }
+        }
+        function swipeEnd(pointerId) {
+          if (pointerId === undefined || pointerId === swipeId) swipeId = null;
+        }
         function inMouthCenter(clientX, clientY) {
           var rect = stage.getBoundingClientRect();
           var x = clientX - rect.left, y = clientY - rect.top;
@@ -1615,11 +1695,15 @@
         }
         function onCancel() { onUp(); }
         document.addEventListener('pointerdown', function (e) {
+          swipeBegin(e.clientX, e.clientY, e.pointerId);
           onDown(e.clientX, e.clientY, e.pointerId);
         });
-        document.addEventListener('pointerup', function (e) { onUp(e.pointerId); });
-        document.addEventListener('pointercancel', function (e) { onUp(e.pointerId); });
+        document.addEventListener('pointerup', function (e) { swipeEnd(e.pointerId); onUp(e.pointerId); });
+        document.addEventListener('pointercancel', function (e) { swipeEnd(e.pointerId); onUp(e.pointerId); });
         document.addEventListener('pointermove', function (e) {
+          /* o deslize de volta anda junto com o segurar: se ele disparar,
+             backToMenu já limpou o gesto pendente e o resto não roda */
+          swipeMove(e.clientX, e.clientY, e.pointerId);
           if (activePointer === null || e.pointerId !== activePointer) return;
           /* segurando no meinho: micro-mexida dentro dele não cancela;
              deslizar pra fora do meinho cancela antes de ativar */
@@ -1630,13 +1714,18 @@
         if (!window.PointerEvent) {
           document.addEventListener('touchstart', function (e) {
             var t = e.changedTouches && e.changedTouches[0];
-            if (t) onDown(t.clientX, t.clientY, t.identifier);
+            if (t) { swipeBegin(t.clientX, t.clientY, t.identifier); onDown(t.clientX, t.clientY, t.identifier); }
+          }, { passive: true });
+          document.addEventListener('touchmove', function (e) {
+            var t = e.changedTouches && e.changedTouches[0];
+            if (t) swipeMove(t.clientX, t.clientY, t.identifier);
           }, { passive: true });
           document.addEventListener('touchend', function (e) {
             var t = e.changedTouches && e.changedTouches[0];
+            swipeEnd(t ? t.identifier : undefined);
             onUp(t ? t.identifier : undefined);
           });
-          document.addEventListener('touchcancel', onCancel);
+          document.addEventListener('touchcancel', function () { swipeEnd(); onCancel(); });
         }
         /* segurar o dedo não mostra bolinha nenhuma: fora da tela de
            preparo, o toque não vira seleção/callout do iOS */
