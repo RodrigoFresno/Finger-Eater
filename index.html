@@ -1576,9 +1576,10 @@
            Segurar o canto superior esquerdo continua sendo o gesto
            escondido pra trocar o print.
            Deslizar pro lado na tela do truque volta ao menu/abertura,
-           sem sair do aplicativo: arrasto horizontal claro em qualquer
-           ponto do print, ou deslize a partir da borda (esquerda pra
-           direita, direita pra esquerda) com um caminho menor. Não
+           sem sair do aplicativo: arrasto horizontal curto em qualquer
+           ponto do print (ou flick rápido, conferido ao soltar), ou
+           deslize a partir da borda (esquerda pra direita, direita pra
+           esquerda) com um caminho menor ainda. Não
            conflita com os outros gestos: toque rápido não anda o
            bastante, segurar parado no meinho/canto não anda, e andar
            na vertical não conta (o arrasto tem que ser bem mais
@@ -1619,38 +1620,67 @@
           void splash.offsetWidth;
           splash.style.opacity = '';
         }
-        function swipeBegin(clientX, clientY, pointerId) {
+        /* O deslize escuta ponteiro E toque ao mesmo tempo, sem casar
+           id: no iPhone o preventDefault global do touchstart (que
+           mata a bolinha/seleção) pode engolir os pointermove, e aí
+           só o touchmove chega — era o deslize "não dando certo".
+           Quem chegar primeiro move o gesto; o outro é ignorado
+           porque o ponto de partida já está marcado. E o fim do
+           gesto também confere o deslocamento total: um deslize
+           rápido (flick) pode não gerar move nenhum aproveitável,
+           mas o ponto onde o dedo soltou entrega ele. */
+        var suppressNextClick = false;
+        function swipeBegin(clientX, clientY) {
           if (swipeId !== null) return;
-          /* só na tela do truque/print — na abertura, nas configurações
-             e no preparo o deslize não faz nada (lá os sliders e os
-             botões mandam). Com a boca animando também vale: cancela. */
-          if (splashOpen || settingsOpen || !hasPrint ||
-              setup.classList.contains('show')) return;
+          /* na tela do truque/print e também no preparo (trocar a
+             foto): deslizar pro lado volta ao menu. Na abertura não
+             (já é o menu) e nas configurações não (os sliders
+             horizontais mandam lá). Com a boca animando vale também:
+             cancela. */
+          if (splashOpen || settingsOpen) return;
+          if (!hasPrint && !setup.classList.contains('show')) return;
           var rect = stage.getBoundingClientRect();
           var x = clientX - rect.left;
-          swipeId = pointerId;
+          swipeId = 1;
           swipeX = clientX; swipeY = clientY;
-          swipeEdge = x <= 28 ? -1 : (x >= rect.width - 28 ? 1 : 0);
+          swipeEdge = x <= 36 ? -1 : (x >= rect.width - 36 ? 1 : 0);
         }
-        function swipeMove(clientX, clientY, pointerId) {
-          if (swipeId === null || pointerId !== swipeId) return;
-          /* o preparo abriu no meio do gesto (segurar o canto): o
-             deslize morre aqui, não volta ao menu por cima dele */
-          if (settingsOpen || setup.classList.contains('show')) { swipeId = null; return; }
+        function swipeCheck(clientX, clientY, atEnd) {
+          if (swipeId === null) return false;
+          if (settingsOpen) { swipeId = null; return false; }
           var dx = clientX - swipeX, dy = clientY - swipeY;
           var rect = stage.getBoundingClientRect();
           /* da borda, o caminho pra dentro é menor (gesto de voltar);
-             no meio do print, só um arrasto horizontal claro conta */
+             no meio do print, um arrasto horizontal curto já conta —
+             e soltando o dedo (flick) conta um caminho menor ainda */
           var dist = swipeEdge !== 0 ? -swipeEdge * dx : Math.abs(dx);
-          var threshold = swipeEdge !== 0 ? 44 : Math.max(64, rect.width * 0.18);
-          if (dist >= threshold && Math.abs(dx) >= Math.abs(dy) * 1.5) {
+          var threshold = swipeEdge !== 0 ? 32
+            : Math.max(atEnd ? 36 : 48, rect.width * (atEnd ? 0.09 : 0.13));
+          if (dist >= threshold && Math.abs(dx) >= Math.abs(dy) * 1.25) {
             swipeId = null;
+            /* o clique que o iOS sintetiza ao soltar não pode abrir
+               as Fotos/botão por cima do menu que acabou de voltar */
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 400);
             backToMenu();
+            return true;
           }
+          return false;
         }
-        function swipeEnd(pointerId) {
-          if (pointerId === undefined || pointerId === swipeId) swipeId = null;
+        function swipeMove(clientX, clientY) {
+          swipeCheck(clientX, clientY, false);
         }
+        function swipeEnd(clientX, clientY) {
+          if (swipeId === null) return;
+          if (clientX !== undefined) swipeCheck(clientX, clientY, true);
+          swipeId = null;
+        }
+        document.addEventListener('click', function (e) {
+          if (!suppressNextClick) return;
+          suppressNextClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }, true);
         function inMouthCenter(clientX, clientY) {
           var rect = stage.getBoundingClientRect();
           var x = clientX - rect.left, y = clientY - rect.top;
@@ -1695,15 +1725,15 @@
         }
         function onCancel() { onUp(); }
         document.addEventListener('pointerdown', function (e) {
-          swipeBegin(e.clientX, e.clientY, e.pointerId);
+          swipeBegin(e.clientX, e.clientY);
           onDown(e.clientX, e.clientY, e.pointerId);
         });
-        document.addEventListener('pointerup', function (e) { swipeEnd(e.pointerId); onUp(e.pointerId); });
-        document.addEventListener('pointercancel', function (e) { swipeEnd(e.pointerId); onUp(e.pointerId); });
+        document.addEventListener('pointerup', function (e) { swipeEnd(e.clientX, e.clientY); onUp(e.pointerId); });
+        document.addEventListener('pointercancel', function (e) { swipeEnd(); onUp(e.pointerId); });
         document.addEventListener('pointermove', function (e) {
           /* o deslize de volta anda junto com o segurar: se ele disparar,
              backToMenu já limpou o gesto pendente e o resto não roda */
-          swipeMove(e.clientX, e.clientY, e.pointerId);
+          swipeMove(e.clientX, e.clientY);
           if (activePointer === null || e.pointerId !== activePointer) return;
           /* segurando no meinho: micro-mexida dentro dele não cancela;
              deslizar pra fora do meinho cancela antes de ativar */
@@ -1711,22 +1741,29 @@
           if (cornerPending &&
               (Math.abs(e.clientX - downX) > 14 || Math.abs(e.clientY - downY) > 14)) onCancel();
         });
-        if (!window.PointerEvent) {
-          document.addEventListener('touchstart', function (e) {
-            var t = e.changedTouches && e.changedTouches[0];
-            if (t) { swipeBegin(t.clientX, t.clientY, t.identifier); onDown(t.clientX, t.clientY, t.identifier); }
-          }, { passive: true });
-          document.addEventListener('touchmove', function (e) {
-            var t = e.changedTouches && e.changedTouches[0];
-            if (t) swipeMove(t.clientX, t.clientY, t.identifier);
-          }, { passive: true });
-          document.addEventListener('touchend', function (e) {
-            var t = e.changedTouches && e.changedTouches[0];
-            swipeEnd(t ? t.identifier : undefined);
-            onUp(t ? t.identifier : undefined);
-          });
-          document.addEventListener('touchcancel', function () { swipeEnd(); onCancel(); });
-        }
+        /* toque sempre escutado pro deslize (ver swipeBegin): se os
+           pointermove forem engolidos no iPhone, o touchmove segura
+           o gesto. O segurar-no-meinho/canto só entra por aqui onde
+           não há PointerEvent, pra não disparar em dobro. */
+        document.addEventListener('touchstart', function (e) {
+          var t = e.changedTouches && e.changedTouches[0];
+          if (!t) return;
+          swipeBegin(t.clientX, t.clientY);
+          if (!window.PointerEvent) onDown(t.clientX, t.clientY, t.identifier);
+        }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+          var t = e.changedTouches && e.changedTouches[0];
+          if (t) swipeMove(t.clientX, t.clientY);
+        }, { passive: true });
+        document.addEventListener('touchend', function (e) {
+          var t = e.changedTouches && e.changedTouches[0];
+          swipeEnd(t ? t.clientX : undefined, t ? t.clientY : undefined);
+          if (!window.PointerEvent) onUp(t ? t.identifier : undefined);
+        });
+        document.addEventListener('touchcancel', function () {
+          swipeEnd();
+          if (!window.PointerEvent) onCancel();
+        });
         /* segurar o dedo não mostra bolinha nenhuma: fora da tela de
            preparo, o toque não vira seleção/callout do iOS */
         document.addEventListener('touchstart', function (e) {
